@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#681f38">
+<title>우리 가족 연말 카드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8eee6;color:#42242b;font-family:system-ui,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1080px,calc(100% - 28px));margin:auto}header{padding:18px 3px;color:#802d47;font-size:.8rem;font-weight:800}
+.hero{display:grid;grid-template-columns:.85fr 1.15fr;align-items:center;background:#681f38;color:#fff6ec;border-radius:21px;overflow:hidden}
+.copy{padding:clamp(22px,5vw,45px)}h1,h2{font-family:"Batang",Georgia,serif;letter-spacing:-.06em;margin:0}h1{font-size:clamp(2.6rem,5.5vw,4.6rem);line-height:1.05}h1 span{color:#ffd699}
+p{line-height:1.6} .copy p{margin:15px 0 21px;line-height:1.8}
+.greeting-cover{min-height:295px;display:grid;place-items:center;padding:25px;background:radial-gradient(ellipse at 50% 0%,#aa5460,#702741 72%)}.greeting-letter{width:min(100%,380px);min-height:220px;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;background:#fff0da;color:#76213e;border:5px double #c08378;border-radius:12px;box-shadow:0 8px 24px #45182f80}.greeting-letter strong{font-family:"Batang",Georgia,serif;font-size:clamp(1.85rem,4vw,3.5rem);line-height:1.18;letter-spacing:-.06em}.greeting-letter span{color:#a04051;font-size:1.3rem}button,a,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #c78335;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid transparent;border-radius:9px;background:#822b48;color:#fff9ee;font-size:.84rem;font-weight:800;text-decoration:none}.hero .btn{background:#ffd699;color:#532039}
+.game{margin:21px 0 26px;background:#fffaf4;border:1px solid #ead4c9;border-radius:17px;padding:clamp(13px,3vw,24px)}h2{font-size:1.65rem}.game p{font-size:.87rem}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:12px}.controls label{font-size:.87rem;font-weight:800}.controls select{min-height:42px;border:1px solid #b88b93;border-radius:8px;padding:5px 9px;color:#532039;background:white}.outline{background:#fff9ee;border-color:#b88b93;color:#532039}
+.scroll{overflow:auto;border:1px solid #e7cfc6;border-radius:12px;background:#f9eee8}.chart{min-width:280px;padding:8px 0}
+.row{display:grid;grid-template-columns:repeat(5,1fr);text-align:center}.row button,.row span{padding:8px 2px;min-height:36px;font-size:.78rem;font-weight:800;color:#6b2840}.row button{background:transparent;border:0}.row button[aria-pressed="true"],.row span.active{background:#802e49;color:white;border-radius:7px}
+canvas{display:block;width:100%;height:222px}.result{min-height:45px;margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#f9e7d3;color:#62243a;font-weight:800}
+@media(max-width:690px){.hero{grid-template-columns:1fr}h1 br{display:none}.greeting-cover{min-height:245px;padding:18px}.greeting-letter{min-height:195px}}
+</style>
+</head>
+<body><main>
+<header>✦ &nbsp; 사랑하는 우리 가족에게</header>
+<section class="hero" aria-labelledby="title"><div class="copy"><h1 id="title">우리 가족<br> <span>연말 카드</span></h1><p>올해도 함께 웃을 수 있어서 참 좋았어요.<br>새해에도 온 가족이 건강하고, 맛있는 거 먹으면서 자주 만나요. 사랑합니다!</p><a class="btn" href="#ladder">가족 사다리 타기 ↓</a></div><div class="greeting-cover"><div class="greeting-letter"><span aria-hidden="true">✦</span><strong>새해 복<br>많이 받으세요</strong><span aria-hidden="true">♥</span></div></div></section>
+<section id="ladder" class="game" aria-labelledby="ladder-title">
+<h2 id="ladder-title">🎁 우리 가족 사다리 게임</h2><p>이름을 누르면 오늘의 가족 미션이 나와요.</p>
+<div class="controls"><label for="person">가족 이름</label><select id="person"></select><button class="btn" id="go">사다리 타기</button><button class="btn outline" id="reset">다시 섞기</button></div>
+<div class="scroll" id="track" tabindex="0" aria-label="가로로 움직여 볼 수 있는 사다리"><div class="chart"><div class="row" id="names"></div><canvas id="canvas" aria-hidden="true"></canvas><div class="row" id="gifts" aria-hidden="true"></div></div></div>
+<p class="result" id="result" role="status">가족 이름을 골라 주세요.</p>
+</section></main>
+<script>
+const names = ['김윤진','김윤주','김우임','김윤민','김현주'];
+const missions = ['가족 단톡방에 새해 덕담 한 줄 남기기','다음 가족 모임 메뉴 추천하기','올해 가족과 함께한 추억 한 가지 말하기','가족 한 명에게 고마웠던 일 이야기하기','새해 첫 가족사진 포즈 정하기'];
+const get = (id) => document.getElementById(id);
+const select = get('person'), canvas = get('canvas'), track = get('track');
+const ctx = canvas.getContext('2d'), rows = 11;
+let rungs, gifts, route;
+const buttons = names.map((name, index) => {
+  select.add(new Option(name, index));
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = name;
+  button.setAttribute('aria-pressed','false');
+  button.addEventListener('click', () => { select.value = index; reveal(); });
+  get('names').append(button);
+  return button;
+});
+const labels = names.map((_, index) => {
+  const span = document.createElement('span');
+  span.textContent = '🎁 ' + (index + 1);
+  get('gifts').append(span);
+  return span;
+});
+function shuffle(input) {
+  const values = input.slice();
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+function trace(column) {
+  const points = [[column,0]];
+  rungs.forEach((row,i) => {
+    let next = column;
+    if (row.includes(column)) next++;
+    else if (row.includes(column - 1)) next--;
+    if (next !== column) points.push([column,i+1],[next,i+1]);
+    column = next;
+  });
+  points.push([column,rows+1]);
+  return {points,column};
+}
+function draw() {
+  const {width,height} = canvas.getBoundingClientRect();
+  const scale = devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  function line(points,color,weight) {
+    ctx.beginPath();
+    points.forEach(([x,y],i) => {
+      const left = width * (x+.5) / names.length, top = height*y/(rows+1);
+      if (i) ctx.lineTo(left,top);
+      else ctx.moveTo(left,top);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = weight;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  names.forEach((_,x) => line([[x,0],[x,rows+1]],'#c1a1a1',1.4));
+  rungs.forEach((row,i) => row.forEach(x => line([[x,i+1],[x+1,i+1]],'#9c707d',1.4)));
+  if (route) line(route,'#a52751',4);
+}
+function reveal() {
+  const start = Number(select.value);
+  const {points,column} = trace(start);
+  route = points;
+  buttons.forEach((b,i) => b.setAttribute('aria-pressed',String(i===start)));
+  labels.forEach((label,i) => label.classList.toggle('active',i===column));
+  get('result').textContent = names[start] + ' → ' + (column+1) + '번 선물 · ' + gifts[column];
+  draw();
+  const columns = points.map(([x]) => x);
+  const center = (Math.min(...columns)+Math.max(...columns)+1)/2;
+  track.scrollLeft = center*canvas.offsetWidth/names.length-track.clientWidth/2;
+}
+function reset() {
+  rungs = Array.from({length:rows}, () => {
+    const row = [];
+    for (const x of shuffle(names.slice(1).map((_,i)=>i))) {
+      if (row.every(value => Math.abs(value-x)>1)) row.push(x);
+      if (row.length===2) break;
+    }
+    return row;
+  });
+  gifts = shuffle(missions);
+  route = null;
+  buttons.forEach(b=>b.setAttribute('aria-pressed','false'));
+  labels.forEach(label=>label.classList.remove('active'));
+  get('result').textContent = '가족 이름을 골라 주세요.';
+  draw();
+}
+get('go').addEventListener('click',reveal);
+get('reset').addEventListener('click',reset);
+reset();
+new ResizeObserver(draw).observe(canvas);
+</script>
+</body></html>
