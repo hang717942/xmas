@@ -302,6 +302,26 @@ blockField.addEventListener('keydown', (event) => {
 });
 refreshRounds('게임 시작');
 recordVisit();
+async function recordSharedVisit() {
+  if (location.origin !== 'https://hang717942.github.io' || !/^\/xmas(?:\/|$)/.test(location.pathname)) return;
+  const api = 'https://discharge-visit-counter.newrook17.chatgpt.site';
+  try {
+    const options = {credentials:'omit', signal:AbortSignal.timeout(10000)};
+    const ticket = await fetch(api + '/ticket', options);
+    if (!ticket.ok) return;
+    const {token} = await ticket.json();
+    const visit = await fetch(api + '/visits', {
+      ...options, method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token, profile:'xmas'})
+    });
+    if (!visit.ok) return;
+    const {total, recorded} = await visit.json();
+    if (recorded && Number.isInteger(total)) {
+      byId('visit-record').textContent = '누적 접속 ' + total.toLocaleString('ko-KR') + '회 · 접속 시각은 익명으로 기록돼요.';
+    }
+  } catch {}
+}
+recordSharedVisit();
 </script>
 </body>
 </html>
